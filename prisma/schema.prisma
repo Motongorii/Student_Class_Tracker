@@ -1,0 +1,100 @@
+// Prisma schema for Lecturer Attendance Confirmation System
+// PostgreSQL preferred, fallback SQLite
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Department {
+  id        Int      @id @default(autoincrement())
+  name      String
+  faculty   String
+  lecturers Lecturer[]
+  units     Unit[]
+  users     User[]
+}
+
+model Lecturer {
+  id          Int      @id @default(autoincrement())
+  fullName    String
+  email       String?  @unique
+  department  Department @relation(fields: [departmentId], references: [id])
+  departmentId Int
+  units       Unit[]
+  lessonLogs  LessonLog[]
+}
+
+model Unit {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  title       String
+  department  Department @relation(fields: [departmentId], references: [id])
+  departmentId Int
+  lecturer    Lecturer  @relation(fields: [lecturerId], references: [id])
+  lecturerId  Int
+  totalLessons Int      @default(12)
+  isLocked    Boolean  @default(false)
+  assignments ClassRepUnitAssignment[]
+  lessonLogs  LessonLog[]
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  role        Role
+  fullName    String
+  username    String   @unique
+  email       String?  @unique
+  passwordHash String
+  department  Department @relation(fields: [departmentId], references: [id])
+  departmentId Int
+  faculty     String?
+  assignments ClassRepUnitAssignment[]
+  lessonLogs  LessonLog[] @relation("SubmittedLogs")
+}
+
+enum Role {
+  CLASS_REP
+  COD
+}
+
+model ClassRepUnitAssignment {
+  id      Int   @id @default(autoincrement())
+  user    User  @relation(fields: [userId], references: [id])
+  userId  Int
+  unit    Unit  @relation(fields: [unitId], references: [id])
+  unitId  Int
+}
+
+model LessonLog {
+  id                Int      @id @default(autoincrement())
+  unit              Unit     @relation(fields: [unitId], references: [id])
+  unitId            Int
+  lecturer          Lecturer @relation(fields: [lecturerId], references: [id])
+  lecturerId        Int
+  date              DateTime
+  lessonNumber      Int
+  status            AttendanceStatus
+  mode              Mode
+  notes             String?
+  submittedByUser   User     @relation("SubmittedLogs", fields: [submittedByUserId], references: [id])
+  submittedByUserId Int
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([unitId, lessonNumber])
+}
+
+enum AttendanceStatus {
+  ATTENDED
+  NOT_ATTENDED
+}
+
+enum Mode {
+  VIRTUAL
+  PHYSICAL
+}
